@@ -1,0 +1,43 @@
+# --- Java / Maven ---
+HELP.md
+target/
+!.mvn/wrapper/maven-wrapper.jar
+!**/src/main/**/target/
+!**/src/test/**/target/
+
+# --- IDEs (IntelliJ, STS, VS Code, NetBeans) ---
+.idea
+*.iws
+*.iml
+*.ipr
+.apt_generated
+.classpath
+.factorypath
+.project
+.settings
+.springBeans
+.sts4-cache
+/nbproject/private/
+/nbbuild/
+/dist/
+/nbdist/
+/.nb-gradle/
+build/
+!**/src/main/**/build/
+!**/src/test/**/build/
+.vscode/
+
+# --- Secrets & Environment (CRITICAL for Banking) ---
+.env
+.env.local
+*.log
+*.jks
+*.p12
+*.key
+
+# --- Operating System ---
+.DS_Store
+Thumbs.db
+
+# --- Docker ---
+.docker/
