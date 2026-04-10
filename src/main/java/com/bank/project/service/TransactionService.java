@@ -1,0 +1,57 @@
+package com.bank.project.service;
+
+import com.bank.project.model.account.Account;
+import com.bank.project.model.transaction.Transaction;
+import com.bank.project.model.transaction.TransactionStatus;
+import com.bank.project.model.transaction.TransactionType;
+import com.bank.project.repository.account.AccountRepository;
+import com.bank.project.repository.transaction.TransactionRepository;
+import jakarta.transaction.Transactional;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Service;
+
+import java.math.BigDecimal;
+
+
+@Service
+@RequiredArgsConstructor
+@Slf4j
+public class TransactionService {
+    private final AccountRepository accountRepository;
+    private final TransactionRepository transactionRepository;
+
+    @Transactional
+    public Transaction transferFunds (String senderAccountNumber, String receiverAccountNumber, BigDecimal amount) {
+        log.info("Transferring Funds from {} to {}", senderAccountNumber, receiverAccountNumber);
+
+        Account sender = accountRepository.findByAccountNumber(senderAccountNumber)
+                .orElseThrow(() -> new RuntimeException("Sender account not found"));
+
+        Account receiver = accountRepository.findByAccountNumber(receiverAccountNumber)
+                .orElseThrow(()-> new RuntimeException("Receiver account not found"));
+
+        if(sender.getBalance().compareTo(amount) < 0) {
+            log.error("Transfer failed: Insufficient funds for account {}", senderAccountNumber);
+            throw new RuntimeException("Insufficient Funds");
+        }
+
+        sender.setBalance(sender.getBalance().subtract(amount));
+        receiver.setBalance(receiver.getBalance().add(amount));
+
+        Transaction transaction = new Transaction();
+        transaction.setFromAccount(sender);
+        transaction.setToAccount(receiver);
+        transaction.setAmount(amount);
+        transaction.setCurrency(sender.getCurrency());
+        transaction.setType(TransactionType.TRANSFER);
+        transaction.setStatus(TransactionStatus.COMPLETED);
+
+        accountRepository.save(sender);
+        accountRepository.save(receiver);
+        Transaction savedTx = transactionRepository.save(transaction);
+
+        log.info("Transfer completed successfully. Transaction ID: {}", savedTx.getId());
+        return savedTx;
+    }
+}
