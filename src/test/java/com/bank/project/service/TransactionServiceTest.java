@@ -1,0 +1,79 @@
+package com.bank.project.service;
+
+import com.bank.project.model.account.Account;
+import com.bank.project.model.account.AccountStatus;
+import com.bank.project.model.transaction.Transaction;
+import com.bank.project.model.transaction.TransactionStatus;
+import com.bank.project.model.transaction.TransactionType;
+import com.bank.project.repository.account.AccountRepository;
+import com.bank.project.repository.transaction.TransactionRepository;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+
+import java.math.BigDecimal;
+import java.util.Optional;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.*;
+
+@ExtendWith(MockitoExtension.class)
+public class TransactionServiceTest {
+    @Mock
+    private AccountRepository accountRepository;
+
+    @Mock
+    private TransactionRepository transactionRepository;
+
+    @InjectMocks
+    private TransactionService transactionService;
+
+    @Test
+    void shouldTransferFundsSuccessfully() {
+        Account sender = new Account();
+        sender.setAccountNumber("12345");
+        sender.setBalance(new BigDecimal("1000.00"));
+        sender.setStatus(AccountStatus.ACTIVE);
+
+        Account receiver = new Account();
+        receiver.setAccountNumber("56789");
+        receiver.setBalance(new BigDecimal("500.00"));
+        receiver.setStatus(AccountStatus.ACTIVE);
+
+        when(accountRepository.findByAccountNumber("12345")).thenReturn(Optional.of(sender));
+        when(accountRepository.findByAccountNumber("56789")).thenReturn(Optional.of(receiver));
+
+        when(transactionRepository.save(any(Transaction.class))).thenAnswer(i-> i.getArguments()[0]);
+
+        Transaction result = transactionService.transferFunds("12345", "56789", new BigDecimal("200.00"));
+
+        assertThat(sender.getBalance()).isEqualByComparingTo("800.00");
+        assertThat(receiver.getBalance()).isEqualByComparingTo("700.00");
+        assertThat(result.getAmount()).isEqualTo(new BigDecimal("200.00"));
+        assertThat(result.getStatus()).isEqualTo(TransactionStatus.COMPLETED);
+        assertThat(result.getType()).isEqualTo(TransactionType.TRANSFER);
+
+        verify(accountRepository,times(2)).save(any(Account.class));
+        verify(transactionRepository,times(1)).save(any(Transaction.class));
+    }
+
+    @Test
+    void shouldFailWhenInsufficientFunds() {
+        Account sender = new Account();
+        sender.setAccountNumber("12345");
+        sender.setBalance(new BigDecimal("100.00"));
+
+        when(accountRepository.findByAccountNumber("12345")).thenReturn(Optional.of(sender));
+        when(accountRepository.findByAccountNumber("56789")).thenReturn(Optional.of(new Account()));
+
+        RuntimeException exception = assertThrows(RuntimeException.class, () -> {
+            transactionService.transferFunds("12345", "56789", new BigDecimal("500.00"));
+        });
+
+        assertThat(exception.getMessage()).isEqualTo("Insufficient Funds");
+    }
+}

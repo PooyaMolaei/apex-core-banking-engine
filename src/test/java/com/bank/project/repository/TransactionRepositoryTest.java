@@ -33,7 +33,7 @@ public class TransactionRepositoryTest {
     void shouldSaveTransferTransactionSuccessfully() {
         User user = new User();
         user.setUsername("ledgerboss");
-        user.setEmail("boss@lefger.com");
+        user.setEmail("boss@ledger.com");
         user.setPassword("secure123");
         user.setRole(Role.ROLE_USER);
         User savedUser = userRepository.saveAndFlush(user);
