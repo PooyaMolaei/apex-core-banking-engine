@@ -54,4 +54,55 @@ public class TransactionService {
         log.info("Transfer completed successfully. Transaction ID: {}", savedTx.getId());
         return savedTx;
     }
+
+    @Transactional
+    public Transaction depositFunds (String receiverAccountNumber, BigDecimal amount) {
+        log.info("Deposit Funds to {}", receiverAccountNumber);
+
+        Account receiver = accountRepository.findByAccountNumber(receiverAccountNumber)
+                .orElseThrow(() -> new RuntimeException("Receiver account not found"));
+
+        receiver.setBalance(receiver.getBalance().add(amount));
+
+        Transaction transaction = new Transaction();
+        transaction.setToAccount(receiver);
+        transaction.setAmount(amount);
+        transaction.setCurrency(receiver.getCurrency());
+        transaction.setType(TransactionType.DEPOSIT);
+        transaction.setStatus(TransactionStatus.COMPLETED);
+
+        accountRepository.save(receiver);
+        Transaction savedTx = transactionRepository.save(transaction);
+
+        log.info("Deposit completed successfully. Transaction ID: {}", savedTx.getId());
+        return savedTx;
+    }
+
+    @Transactional
+    public Transaction withdrawFunds (String senderAccountNumber, BigDecimal amount) {
+        log.info("Withdraw Funds from {}", senderAccountNumber);
+
+        Account sender = accountRepository.findByAccountNumber(senderAccountNumber)
+                .orElseThrow(() -> new RuntimeException("Sender account not found"));
+
+        if(sender.getBalance().compareTo(amount) < 0) {
+            log.error("Withdraw failed: Insufficient funds for account {}", senderAccountNumber);
+            throw new RuntimeException("Insufficient funds");
+        }
+
+        sender.setBalance(sender.getBalance().subtract(amount));
+
+        Transaction transaction = new Transaction();
+        transaction.setFromAccount(sender);
+        transaction.setAmount(amount);
+        transaction.setCurrency(sender.getCurrency());
+        transaction.setType(TransactionType.WITHDRAWAL);
+        transaction.setStatus(TransactionStatus.COMPLETED);
+
+        accountRepository.save(sender);
+        Transaction savedTx = transactionRepository.save(transaction);
+
+        log.info("Withdraw completed successfully. Transaction ID: {}", savedTx.getId());
+        return savedTx;
+    }
 }
