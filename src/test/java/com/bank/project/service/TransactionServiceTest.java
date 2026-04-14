@@ -76,4 +76,59 @@ public class TransactionServiceTest {
 
         assertThat(exception.getMessage()).isEqualTo("Insufficient Funds");
     }
+
+    @Test
+    void shouldDepositFundsSuccessfully() {
+        Account receiver  = new Account();
+        receiver.setAccountNumber("56789");
+        receiver.setBalance(new BigDecimal("1000.00"));
+        receiver.setStatus(AccountStatus.ACTIVE);
+
+        when(accountRepository.findByAccountNumber("56789")).thenReturn(Optional.of(receiver));
+        when(transactionRepository.save(any(Transaction.class))).thenAnswer(i-> i.getArguments()[0]);
+
+        Transaction result = transactionService.depositFunds("56789", new BigDecimal("500.00"));
+
+        assertThat(receiver.getBalance()).isEqualByComparingTo("1500.00");
+        assertThat(result.getType()).isEqualTo(TransactionType.DEPOSIT);
+        assertThat(result.getFromAccount()).isNull();
+        assertThat(result.getToAccount().getAccountNumber()).isEqualTo("56789");
+
+        verify(accountRepository,times(1)).save(receiver);
+    }
+
+    @Test
+    void shouldWithdrawFundsSuccessfully() {
+        Account sender = new Account();
+        sender.setAccountNumber("12345");
+        sender.setBalance(new BigDecimal("1000.00"));
+        sender.setStatus(AccountStatus.ACTIVE);
+
+        when(accountRepository.findByAccountNumber("12345")).thenReturn(Optional.of(sender));
+        when(transactionRepository.save(any(Transaction.class))).thenAnswer(i-> i.getArguments()[0]);
+
+        Transaction result = transactionService.withdrawFunds("12345", new BigDecimal("200.00"));
+
+        assertThat(sender.getBalance()).isEqualByComparingTo("800.00");
+        assertThat(result.getType()).isEqualTo(TransactionType.WITHDRAWAL);
+        assertThat(result.getToAccount()).isNull();
+        assertThat(result.getFromAccount().getAccountNumber()).isEqualTo("12345");
+
+        verify(accountRepository, times(1)).save(sender);
+    }
+
+    @Test
+    void shouldFailWithdrawalWhenInsufficientFunds() {
+        Account sender = new Account();
+        sender.setAccountNumber("321");
+        sender.setBalance(new BigDecimal("100.00"));
+
+        when(accountRepository.findByAccountNumber("12345")).thenReturn(Optional.of(sender));
+
+        RuntimeException exception = assertThrows(RuntimeException.class, () -> {
+            transactionService.withdrawFunds("12345", new BigDecimal("500.00"));
+        });
+
+        assertThat(exception.getMessage()).isEqualTo("Insufficient funds");
+    }
 }
