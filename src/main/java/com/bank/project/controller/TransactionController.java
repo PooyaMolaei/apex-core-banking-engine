@@ -1,0 +1,63 @@
+package com.bank.project.controller;
+
+import com.bank.project.dto.DepositRequest;
+import com.bank.project.dto.TransactionResponse;
+import com.bank.project.dto.TransferRequest;
+import com.bank.project.dto.WithdrawRequest;
+import com.bank.project.model.transaction.Transaction;
+import com.bank.project.service.TransactionService;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+@RestController
+@RequestMapping("api/v1/transactions")
+@RequiredArgsConstructor
+@Slf4j
+public class TransactionController {
+    private final TransactionService transactionService;
+
+    @PostMapping("Transfer")
+    public ResponseEntity<TransactionResponse> transfer(@RequestBody TransferRequest request) {
+        log.info("Received transfer request for amount: {}", request.amount());
+        Transaction tx = transactionService.transferFunds(
+                request.senderAccountNumber(),
+                request.receiverAccountNumber(),
+                request.amount()
+        );
+        return ResponseEntity.ok(mapToResponse(tx));
+    }
+
+    @PostMapping("/deposit")
+    public ResponseEntity<TransactionResponse> deposit(@RequestBody DepositRequest request) {
+        log.info("Received deposit request for amount: {}", request.amount());
+        Transaction tx = transactionService.depositFunds(
+                request.receiverAccountNumber(),
+                request.amount()
+        );
+        return ResponseEntity.ok(mapToResponse(tx));
+    }
+
+    @PostMapping("/withdraw")
+    public ResponseEntity<TransactionResponse> withdraw(@RequestBody WithdrawRequest request) {
+        log.info("Received withdraw request for amount: {}", request.amount());
+        Transaction tx = transactionService.withdrawFunds(
+                request.senderAccountNumber(),
+                request.amount()
+        );
+        return ResponseEntity.ok(mapToResponse(tx));
+    }
+
+    private TransactionResponse mapToResponse(Transaction tx) {
+        return new TransactionResponse(
+                tx.getId(),
+                tx.getType().name(),
+                tx.getStatus().name(),
+                tx.getAmount()
+        );
+    }
+}
