@@ -9,6 +9,9 @@ import com.bank.project.repository.transaction.TransactionRepository;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
@@ -104,5 +107,16 @@ public class TransactionService {
 
         log.info("Withdraw completed successfully. Transaction ID: {}", savedTx.getId());
         return savedTx;
+    }
+
+    public Page<Transaction> getTransactionHistory(String accountNumber, int page, int size) {
+        log.info("Fetching transaction history for account: {} (Page {}, Size {})", accountNumber, page, size);
+
+        accountRepository.findByAccountNumber(accountNumber)
+                .orElseThrow(() -> new RuntimeException("Account not found"));
+
+        Pageable pageable = PageRequest.of(page, size);
+
+        return transactionRepository.findTransactionHistory(accountNumber, pageable);
     }
 }
