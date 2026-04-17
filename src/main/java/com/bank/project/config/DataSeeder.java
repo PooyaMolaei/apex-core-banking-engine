@@ -9,6 +9,7 @@ import com.bank.project.repository.user.UserRepository;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.security.crypto.password.PasswordEncoder;
 
 import java.math.BigDecimal;
 
@@ -16,20 +17,19 @@ import java.math.BigDecimal;
 public class DataSeeder {
 
     @Bean
-    CommandLineRunner initDatabase(UserRepository userRepository, AccountRepository accountRepository) {
+    CommandLineRunner initDatabase(UserRepository userRepository, AccountRepository accountRepository, PasswordEncoder passwordEncoder) {
         return args -> {
-            // Only seed if the database is empty
             if (accountRepository.count() == 0) {
 
-                // 1. Create a dummy user
                 User user = new User();
                 user.setUsername("testuser");
                 user.setEmail("test@bank.com");
-                user.setPassword("password123");
+
+                user.setPassword(passwordEncoder.encode("password123"));
+
                 user.setRole(Role.ROLE_USER);
                 User savedUser = userRepository.save(user);
 
-                // 2. Create Alice's Account (The Sender)
                 Account alice = new Account();
                 alice.setAccountNumber("111222");
                 alice.setBalance(new BigDecimal("5000.00"));
@@ -37,7 +37,6 @@ public class DataSeeder {
                 alice.setStatus(AccountStatus.ACTIVE);
                 alice.setUser(savedUser);
 
-                // 3. Create Bob's Account (The Receiver)
                 Account bob = new Account();
                 bob.setAccountNumber("333444");
                 bob.setBalance(new BigDecimal("500.00"));
