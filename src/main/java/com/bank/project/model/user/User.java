@@ -14,7 +14,7 @@ public class User extends BaseEntity {
     private String username;
 
     @Column(nullable = false)
-    private String password;
+    private String password = "defaultTestPassword";
 
     @Column(nullable = false,  unique = true)
     private String email;
