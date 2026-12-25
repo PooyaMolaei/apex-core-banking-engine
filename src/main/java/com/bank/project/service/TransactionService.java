@@ -26,6 +26,7 @@ public class TransactionService {
 
     @Transactional
     public Transaction transferFunds (String senderAccountNumber, String receiverAccountNumber, BigDecimal amount) {
+        requirePositive(amount);
         log.info("Transferring Funds from {} to {}", senderAccountNumber, receiverAccountNumber);
 
         Account sender = accountRepository.findByAccountNumber(senderAccountNumber)
@@ -60,6 +61,7 @@ public class TransactionService {
 
     @Transactional
     public Transaction depositFunds (String receiverAccountNumber, BigDecimal amount) {
+        requirePositive(amount);
         log.info("Deposit Funds to {}", receiverAccountNumber);
 
         Account receiver = accountRepository.findByAccountNumber(receiverAccountNumber)
@@ -83,6 +85,7 @@ public class TransactionService {
 
     @Transactional
     public Transaction withdrawFunds (String senderAccountNumber, BigDecimal amount) {
+        requirePositive(amount);
         log.info("Withdraw Funds from {}", senderAccountNumber);
 
         Account sender = accountRepository.findByAccountNumber(senderAccountNumber)
@@ -118,5 +121,11 @@ public class TransactionService {
         Pageable pageable = PageRequest.of(page, size);
 
         return transactionRepository.findTransactionHistory(accountNumber, pageable);
+    }
+
+    private void requirePositive (BigDecimal amount) {
+        if (amount == null || amount.signum() <=0) {
+            throw new IllegalArgumentException("Amount must be greater than zero!");
+        }
     }
 }

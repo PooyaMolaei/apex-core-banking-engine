@@ -6,6 +6,7 @@ import com.bank.project.dto.TransferRequest;
 import com.bank.project.dto.WithdrawRequest;
 import com.bank.project.model.transaction.Transaction;
 import com.bank.project.service.TransactionService;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
@@ -20,7 +21,7 @@ public class TransactionController {
     private final TransactionService transactionService;
 
     @PostMapping("/transfer")
-    public ResponseEntity<TransactionResponse> transfer(@RequestBody TransferRequest request) {
+    public ResponseEntity<TransactionResponse> transfer(@Valid @RequestBody TransferRequest request) {
         log.info("Received transfer request for amount: {}", request.amount());
         Transaction tx = transactionService.transferFunds(
                 request.senderAccountNumber(),
@@ -31,7 +32,7 @@ public class TransactionController {
     }
 
     @PostMapping("/deposit")
-    public ResponseEntity<TransactionResponse> deposit(@RequestBody DepositRequest request) {
+    public ResponseEntity<TransactionResponse> deposit(@Valid @RequestBody DepositRequest request) {
         log.info("Received deposit request for amount: {}", request.amount());
         Transaction tx = transactionService.depositFunds(
                 request.receiverAccountNumber(),
@@ -41,7 +42,7 @@ public class TransactionController {
     }
 
     @PostMapping("/withdraw")
-    public ResponseEntity<TransactionResponse> withdraw(@RequestBody WithdrawRequest request) {
+    public ResponseEntity<TransactionResponse> withdraw(@Valid @RequestBody WithdrawRequest request) {
         log.info("Received withdraw request for amount: {}", request.amount());
         Transaction tx = transactionService.withdrawFunds(
                 request.senderAccountNumber(),
