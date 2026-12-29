@@ -5,6 +5,7 @@ import com.bank.project.model.account.AccountStatus;
 import com.bank.project.model.transaction.Transaction;
 import com.bank.project.model.transaction.TransactionStatus;
 import com.bank.project.model.transaction.TransactionType;
+import com.bank.project.model.user.User;
 import com.bank.project.repository.account.AccountRepository;
 import com.bank.project.repository.transaction.TransactionRepository;
 import org.junit.jupiter.api.Test;
@@ -35,6 +36,7 @@ public class TransactionServiceTest {
     @Test
     void shouldTransferFundsSuccessfully() {
         Account sender = new Account();
+        sender.setUser(owner("alice"));
         sender.setAccountNumber("12345");
         sender.setBalance(new BigDecimal("1000.00"));
         sender.setStatus(AccountStatus.ACTIVE);
@@ -49,7 +51,7 @@ public class TransactionServiceTest {
 
         when(transactionRepository.save(any(Transaction.class))).thenAnswer(i-> i.getArguments()[0]);
 
-        Transaction result = transactionService.transferFunds("12345", "56789", new BigDecimal("200.00"));
+        Transaction result = transactionService.transferFunds("alice","12345", "56789", new BigDecimal("200.00"));
 
         assertThat(sender.getBalance()).isEqualByComparingTo("800.00");
         assertThat(receiver.getBalance()).isEqualByComparingTo("700.00");
@@ -64,6 +66,7 @@ public class TransactionServiceTest {
     @Test
     void shouldFailWhenInsufficientFunds() {
         Account sender = new Account();
+        sender.setUser(owner("alice"));
         sender.setAccountNumber("12345");
         sender.setBalance(new BigDecimal("100.00"));
 
@@ -71,7 +74,7 @@ public class TransactionServiceTest {
         when(accountRepository.findByAccountNumber("56789")).thenReturn(Optional.of(new Account()));
 
         RuntimeException exception = assertThrows(RuntimeException.class, () -> {
-            transactionService.transferFunds("12345", "56789", new BigDecimal("500.00"));
+            transactionService.transferFunds("alice", "12345", "56789", new BigDecimal("500.00"));
         });
 
         assertThat(exception.getMessage()).isEqualTo("Insufficient Funds");
@@ -80,6 +83,7 @@ public class TransactionServiceTest {
     @Test
     void shouldDepositFundsSuccessfully() {
         Account receiver  = new Account();
+        receiver.setUser(owner("alice"));
         receiver.setAccountNumber("56789");
         receiver.setBalance(new BigDecimal("1000.00"));
         receiver.setStatus(AccountStatus.ACTIVE);
@@ -87,7 +91,7 @@ public class TransactionServiceTest {
         when(accountRepository.findByAccountNumber("56789")).thenReturn(Optional.of(receiver));
         when(transactionRepository.save(any(Transaction.class))).thenAnswer(i-> i.getArguments()[0]);
 
-        Transaction result = transactionService.depositFunds("56789", new BigDecimal("500.00"));
+        Transaction result = transactionService.depositFunds("alice","56789", new BigDecimal("500.00"));
 
         assertThat(receiver.getBalance()).isEqualByComparingTo("1500.00");
         assertThat(result.getType()).isEqualTo(TransactionType.DEPOSIT);
@@ -100,6 +104,7 @@ public class TransactionServiceTest {
     @Test
     void shouldWithdrawFundsSuccessfully() {
         Account sender = new Account();
+        sender.setUser(owner("alice"));
         sender.setAccountNumber("12345");
         sender.setBalance(new BigDecimal("1000.00"));
         sender.setStatus(AccountStatus.ACTIVE);
@@ -107,7 +112,7 @@ public class TransactionServiceTest {
         when(accountRepository.findByAccountNumber("12345")).thenReturn(Optional.of(sender));
         when(transactionRepository.save(any(Transaction.class))).thenAnswer(i-> i.getArguments()[0]);
 
-        Transaction result = transactionService.withdrawFunds("12345", new BigDecimal("200.00"));
+        Transaction result = transactionService.withdrawFunds("alice", "12345", new BigDecimal("200.00"));
 
         assertThat(sender.getBalance()).isEqualByComparingTo("800.00");
         assertThat(result.getType()).isEqualTo(TransactionType.WITHDRAWAL);
@@ -120,15 +125,22 @@ public class TransactionServiceTest {
     @Test
     void shouldFailWithdrawalWhenInsufficientFunds() {
         Account sender = new Account();
+        sender.setUser(owner("alice"));
         sender.setAccountNumber("321");
         sender.setBalance(new BigDecimal("100.00"));
 
         when(accountRepository.findByAccountNumber("12345")).thenReturn(Optional.of(sender));
 
         RuntimeException exception = assertThrows(RuntimeException.class, () -> {
-            transactionService.withdrawFunds("12345", new BigDecimal("500.00"));
+            transactionService.withdrawFunds("alice", "12345", new BigDecimal("500.00"));
         });
 
         assertThat(exception.getMessage()).isEqualTo("Insufficient funds");
+    }
+
+    private static User owner(String username) {
+        User user = new User();
+        user.setUsername(username);
+        return user;
     }
 }

@@ -12,6 +12,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
@@ -25,12 +26,13 @@ public class TransactionService {
     private final TransactionRepository transactionRepository;
 
     @Transactional
-    public Transaction transferFunds (String senderAccountNumber, String receiverAccountNumber, BigDecimal amount) {
+    public Transaction transferFunds (String callerUsername, String senderAccountNumber, String receiverAccountNumber, BigDecimal amount) {
         requirePositive(amount);
         log.info("Transferring Funds from {} to {}", senderAccountNumber, receiverAccountNumber);
 
         Account sender = accountRepository.findByAccountNumber(senderAccountNumber)
                 .orElseThrow(() -> new RuntimeException("Sender account not found"));
+        requireOwner(sender, callerUsername);
 
         Account receiver = accountRepository.findByAccountNumber(receiverAccountNumber)
                 .orElseThrow(()-> new RuntimeException("Receiver account not found"));
@@ -60,12 +62,13 @@ public class TransactionService {
     }
 
     @Transactional
-    public Transaction depositFunds (String receiverAccountNumber, BigDecimal amount) {
+    public Transaction depositFunds (String callerUsername, String receiverAccountNumber, BigDecimal amount) {
         requirePositive(amount);
         log.info("Deposit Funds to {}", receiverAccountNumber);
 
         Account receiver = accountRepository.findByAccountNumber(receiverAccountNumber)
                 .orElseThrow(() -> new RuntimeException("Receiver account not found"));
+        requireOwner(receiver, callerUsername);
 
         receiver.setBalance(receiver.getBalance().add(amount));
 
@@ -84,12 +87,13 @@ public class TransactionService {
     }
 
     @Transactional
-    public Transaction withdrawFunds (String senderAccountNumber, BigDecimal amount) {
+    public Transaction withdrawFunds (String callerUsername, String senderAccountNumber, BigDecimal amount) {
         requirePositive(amount);
         log.info("Withdraw Funds from {}", senderAccountNumber);
 
         Account sender = accountRepository.findByAccountNumber(senderAccountNumber)
                 .orElseThrow(() -> new RuntimeException("Sender account not found"));
+        requireOwner(sender, callerUsername);
 
         if(sender.getBalance().compareTo(amount) < 0) {
             log.error("Withdraw failed: Insufficient funds for account {}", senderAccountNumber);
@@ -112,11 +116,13 @@ public class TransactionService {
         return savedTx;
     }
 
-    public Page<Transaction> getTransactionHistory(String accountNumber, int page, int size) {
+    @Transactional
+    public Page<Transaction> getTransactionHistory(String callerUsername,String accountNumber, int page, int size) {
         log.info("Fetching transaction history for account: {} (Page {}, Size {})", accountNumber, page, size);
 
-        accountRepository.findByAccountNumber(accountNumber)
+        Account account = accountRepository.findByAccountNumber(accountNumber)
                 .orElseThrow(() -> new RuntimeException("Account not found"));
+        requireOwner(account, callerUsername);
 
         Pageable pageable = PageRequest.of(page, size);
 
@@ -128,4 +134,21 @@ public class TransactionService {
             throw new IllegalArgumentException("Amount must be greater than zero!");
         }
     }
+
+    private void requireOwner(Account account, String callerUsername) {
+        if(!account.getUser().getUsername().equals(callerUsername)) {
+            log.warn("User {} tried to use an account they do not own", callerUsername);
+            throw new AccessDeniedException("You do not own this account");
+        }
+    }
+
+
+
+
+
+
+
+
+
+
 }

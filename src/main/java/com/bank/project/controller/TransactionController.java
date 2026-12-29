@@ -11,6 +11,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -21,9 +22,11 @@ public class TransactionController {
     private final TransactionService transactionService;
 
     @PostMapping("/transfer")
-    public ResponseEntity<TransactionResponse> transfer(@Valid @RequestBody TransferRequest request) {
+    public ResponseEntity<TransactionResponse> transfer(@Valid @RequestBody TransferRequest request,
+                                                        Authentication authentication) {
         log.info("Received transfer request for amount: {}", request.amount());
         Transaction tx = transactionService.transferFunds(
+                authentication.getName(),
                 request.senderAccountNumber(),
                 request.receiverAccountNumber(),
                 request.amount()
@@ -32,9 +35,11 @@ public class TransactionController {
     }
 
     @PostMapping("/deposit")
-    public ResponseEntity<TransactionResponse> deposit(@Valid @RequestBody DepositRequest request) {
+    public ResponseEntity<TransactionResponse> deposit(@Valid @RequestBody DepositRequest request,
+                                                       Authentication authentication) {
         log.info("Received deposit request for amount: {}", request.amount());
         Transaction tx = transactionService.depositFunds(
+                authentication.getName(),
                 request.receiverAccountNumber(),
                 request.amount()
         );
@@ -42,9 +47,11 @@ public class TransactionController {
     }
 
     @PostMapping("/withdraw")
-    public ResponseEntity<TransactionResponse> withdraw(@Valid @RequestBody WithdrawRequest request) {
+    public ResponseEntity<TransactionResponse> withdraw(@Valid @RequestBody WithdrawRequest request,
+                                                        Authentication authentication) {
         log.info("Received withdraw request for amount: {}", request.amount());
         Transaction tx = transactionService.withdrawFunds(
+                authentication.getName(),
                 request.senderAccountNumber(),
                 request.amount()
         );
@@ -55,10 +62,12 @@ public class TransactionController {
     public ResponseEntity<Page<TransactionResponse>> getHistory(
             @PathVariable String accountNumber,
             @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "10") int size){
+            @RequestParam(defaultValue = "10") int size,
+            Authentication authentication){
         log.info("Received history request for account: {}", accountNumber);
 
-        Page<Transaction> transactions = transactionService.getTransactionHistory(accountNumber, page, size);
+        Page<Transaction> transactions = transactionService.getTransactionHistory(authentication.getName(),
+                accountNumber, page, size);
 
         Page<TransactionResponse> response =  transactions.map(this::mapToResponse);
         return ResponseEntity.ok(response);
